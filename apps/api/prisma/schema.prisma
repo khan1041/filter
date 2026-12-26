@@ -1,0 +1,58 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ১. প্রতিটি রিয়েল এস্টেট এজেন্সি (Multi-tenant মূল)
+model Agency {
+  id        String     @id @default(cuid())
+  name      String
+  createdAt DateTime   @default(now())
+
+  properties Property[]
+  leads      Lead[]
+}
+
+// ২. এজেন্সির নিজস্ব প্রপার্টি লিস্টিং
+model Property {
+  id        String   @id @default(cuid())
+  agencyId  String
+  area      String
+  price     Int
+  createdAt DateTime @default(now())
+
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId])
+}
+
+// ৩. ওয়েবহুক থেকে আসা লিড
+model Lead {
+  id        String   @id @default(cuid())
+  agencyId  String
+  name      String?
+  budget    Int      @default(0)
+  areaQuery String?
+  createdAt DateTime @default(now())
+
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId])
+}
+
+// ৪. Idempotency: একই agencyId + eventId দুবার এলে এখানেই আটকে যাবে
+model WebhookEvent {
+  id        String   @id @default(cuid())
+  agencyId  String
+  eventId   String
+  createdAt DateTime @default(now())
+
+  @@unique([agencyId, eventId])
+}
+
+
